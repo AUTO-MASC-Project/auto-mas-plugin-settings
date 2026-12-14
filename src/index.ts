@@ -7,11 +7,10 @@ export default function createFeature({ publish, listener, dataDir, auth, orm, s
     const registry = ui(ctx)
     const settings = new SettingsService(ctx, registry, publish)
     settings.section(ctx, 'appearance', { title: '外观与语言', order: -10, components: [] })
-    settings.section(ctx, 'access', { title: '服务与访问', order: 0, components: [
-      { type: 'metrics', title: 'Runtime 连接信息', query: 'settings.runtime' },
-      { type: 'metrics', title: '数据库与迁移', query: 'settings.storage' },
-      { type: 'choices', title: '认证设置', items: [{ label: '配置控制台认证', href: '/plugins?plugin=auth' }] },
-    ] })
+    // The tab is for opening the console to other devices. Storage only appears while a migration needs attention.
+    const storageNeedsAttention = storageStatus.phase !== 'ready' || !!storageStatus.confirmOverwrite
+    settings.section(ctx, 'access', { title: '服务与访问', order: 0, components: storageNeedsAttention
+      ? [{ type: 'metrics', title: '数据库与迁移', query: 'settings.storage' }] : [] })
     settings.section(ctx, 'notifications', { title: '通知', order: 10, aliases: ['/notifications'], components: [] })
     registry.scope(ctx, undefined, {
       'settings.desktop-language': async () => (await orm.get('webui', 'desktop-language'))?.locale ?? 'zh-CN',
