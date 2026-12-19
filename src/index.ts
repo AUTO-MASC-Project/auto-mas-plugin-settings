@@ -2,7 +2,7 @@ import { ui } from '@auto-mas/plugin-sdk/server/features'
 import { SettingsService } from './shared/settings.ts'
 import type { Feature, FeatureRuntime } from '@auto-mas/plugin-sdk/server/features'
 
-export default function createFeature({ publish, listener, dataDir, auth, orm, storageStatus }: FeatureRuntime): Feature {
+export default function createFeature({ publish, listener, dataDir, auth, database, storageStatus }: FeatureRuntime): Feature {
   return { id: 'settings', name: '设置', description: '集中管理外观与语言、服务与访问和通知', component: { inject: ['mas.ui'], provide: ['mas.settings'], apply(ctx) {
     const registry = ui(ctx)
     const settings = new SettingsService(ctx, registry, publish)
@@ -13,7 +13,7 @@ export default function createFeature({ publish, listener, dataDir, auth, orm, s
       ? [{ type: 'metrics', title: '数据库与迁移', query: 'settings.storage' }] : [] })
     settings.section(ctx, 'notifications', { title: '通知', order: 10, aliases: ['/notifications'], components: [] })
     registry.scope(ctx, undefined, {
-      'settings.desktop-language': async () => (await orm.get('webui', 'desktop-language'))?.locale ?? 'zh-CN',
+      'settings.desktop-language': async () => (await database.get('webui', 'desktop-language'))?.locale ?? 'zh-CN',
       'settings.storage': () => {
         const names = { sqlite: 'SQLite', mysql: 'MySQL', postgres: 'PostgreSQL', mongodb: 'MongoDB' }
         const state = { ready: '已连接', switched: '迁移完成', failed: '迁移失败',
@@ -47,7 +47,7 @@ export default function createFeature({ publish, listener, dataDir, auth, orm, s
     }, {
       'settings.desktop-language.save': async ({ locale }) => {
         if (locale !== 'en' && locale !== 'zh-CN') throw new Error('请选择支持的界面语言')
-        await orm.put('webui', { id: 'desktop-language', locale })
+        await database.put('webui', { id: 'desktop-language', locale })
       },
     })
     ctx.provide('mas.settings', settings)
